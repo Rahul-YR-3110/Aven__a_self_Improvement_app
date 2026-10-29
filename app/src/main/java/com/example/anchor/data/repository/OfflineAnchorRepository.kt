@@ -4,6 +4,7 @@ import com.example.anchor.data.local.daos.HabitDao
 import com.example.anchor.data.local.daos.JournalDao
 import com.example.anchor.data.local.daos.TaskDao
 import com.example.anchor.data.local.entities.HabitEntity
+import com.example.anchor.data.local.entities.HabitRecordEntity
 import com.example.anchor.data.local.entities.JournalEntity
 import com.example.anchor.data.local.entities.TaskEntitiy
 import kotlinx.coroutines.flow.Flow
@@ -27,7 +28,20 @@ class OfflineAnchorRepository(
         habitDao.incrementStreak(habitId)
     }
 
-    //Task
+    // Habit Records
+    override fun getRecordsForDateRange(startDate: String, endDate: String): Flow<List<HabitRecordEntity>> {
+        return habitDao.getRecordsForDateRange(startDate, endDate)
+    }
+
+    override suspend fun upsertHabitRecord(record: HabitRecordEntity) {
+        habitDao.upsertRecord(record)
+    }
+
+    override suspend fun deleteRecordsOlderThan(currentWeekStartDate: String) {
+        habitDao.deleteRecordsOlderThan(currentWeekStartDate)
+    }
+
+    // Task
     override fun getAllTasks(): Flow<List<TaskEntitiy>> = taskDao.getAllTasks()
     override suspend fun insertTask(task: TaskEntitiy) = taskDao.insertTask(task)
     override suspend fun deleteTask(task: TaskEntitiy) = taskDao.deleteTask(task)

@@ -1,9 +1,8 @@
 package com.example.anchor.ui.pages.Screens
 
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.Color
-import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
@@ -29,13 +28,45 @@ import androidx.navigation.NavController
 import com.example.anchor.ui.theme.AnchorTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.util.Calendar
 
 data class AppInfo(
     val name: String,
     val packageName: String,
-    val icon: Drawable
+    val icon: Drawable,
+    val usageTime: Long
 )
+fun getTodaysAppTime(context: Context): Map<String,Long>{
+    val usm=context.getSystemService(Context.USAGE_STATS_SERVICE) as android.app.usage.UsageStatsManager
+    val calendar= Calendar.getInstance()
+    calendar.set(Calendar.HOUR_OF_DAY, 0)
+    calendar.set(Calendar.MINUTE, 0)
+    calendar.set(Calendar.SECOND, 0)
+    calendar.set(Calendar.MILLISECOND, 0)
 
+
+    val startTime = calendar.timeInMillis
+    val endTime = System.currentTimeMillis()
+
+    val usageStats =
+        usm.queryAndAggregateUsageStats(
+            startTime,
+            endTime
+        )
+    return usageStats.mapValues { (_, stats) ->
+        stats.totalTimeInForeground
+    }
+}
+fun formatUsageTime(timeMillis: Long): String {
+    val totalMinutes = timeMillis / 60_000
+    val hours = totalMinutes / 60
+    val minutes = totalMinutes % 60
+
+    return when {
+        hours > 0 -> "${hours}h ${minutes}m"
+        else -> "${minutes}m"
+    }
+}
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppBlockerScreen(
@@ -45,6 +76,7 @@ fun AppBlockerScreen(
 
     val appsState by produceState<List<AppInfo>?>(initialValue = null, context) {
         value = withContext(Dispatchers.IO){
+            val usageMap = getTodaysAppTime(context)
             val packageManager = context.packageManager
             val intent = Intent(Intent.ACTION_MAIN).apply {
                 addCategory(Intent.CATEGORY_LAUNCHER)
@@ -56,11 +88,12 @@ fun AppBlockerScreen(
                     AppInfo(
                         name = resolveInfo.loadLabel(packageManager).toString(),
                         packageName = appInfo.packageName,
-                        icon = resolveInfo.loadIcon(packageManager)
+                        icon = resolveInfo.loadIcon(packageManager),
+                        usageTime = usageMap[appInfo.packageName] ?: 0L
                     )
                 }
                 .distinctBy { it.packageName }
-                .sortedBy { it.name.lowercase() }
+                .sortedByDescending { it.usageTime }
         }
     }
 
@@ -174,13 +207,23 @@ fun AppItem(app: AppInfo) {
                     overflow = TextOverflow.Ellipsis
                 )
                 Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = app.packageName,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+
+                    Text(
+                        text = app.packageName,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = formatUsageTime(app.usageTime),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+
+
             }
             var isEnabled by remember {
                 mutableStateOf(false)

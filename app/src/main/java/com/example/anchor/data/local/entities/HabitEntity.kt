@@ -7,9 +7,10 @@ import java.util.UUID
 
 @Entity(tableName = "habits")
 data class HabitEntity(
-    @PrimaryKey 
+    @PrimaryKey
     val id: String = UUID.randomUUID().toString(),
     val title: String,
     val createdAt: LocalDateTime = LocalDateTime.now(),
-    val streak: Int = 0
+    val streak: Int = 0,
+    val dailyTarget: Int = 1
 )

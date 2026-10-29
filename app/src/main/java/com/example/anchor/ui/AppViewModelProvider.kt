@@ -6,6 +6,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.anchor.AnchorApplication
 import com.example.anchor.data.local.entities.HabitEntity
+import com.example.anchor.data.local.entities.HabitRecordEntity
 import com.example.anchor.data.local.entities.JournalEntity
 import com.example.anchor.data.local.entities.TaskEntitiy
 import com.example.anchor.data.repository.AnchorRepository
@@ -46,6 +47,10 @@ private object PreviewAnchorRepository : AnchorRepository {
     override suspend fun deleteHabit(habit: HabitEntity) {}
 
     override suspend fun incrementStreak(habitId: String) {}
+
+    override fun getRecordsForDateRange(startDate: String, endDate: String): Flow<List<HabitRecordEntity>> = flowOf(emptyList())
+    override suspend fun upsertHabitRecord(record: HabitRecordEntity) {}
+    override suspend fun deleteRecordsOlderThan(currentWeekStartDate: String) {}
 
     override fun getAllTasks(): Flow<List<TaskEntitiy>> = flowOf(emptyList())
     override suspend fun insertTask(task: TaskEntitiy) {}

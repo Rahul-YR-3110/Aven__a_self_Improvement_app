@@ -10,6 +10,7 @@ import com.example.anchor.data.local.daos.HabitDao
 import com.example.anchor.data.local.daos.JournalDao
 import com.example.anchor.data.local.daos.TaskDao
 import com.example.anchor.data.local.entities.HabitEntity
+import com.example.anchor.data.local.entities.HabitRecordEntity
 import com.example.anchor.data.local.entities.JournalEntity
 import com.example.anchor.data.local.entities.TaskEntitiy
 
@@ -17,9 +18,10 @@ import com.example.anchor.data.local.entities.TaskEntitiy
     entities = [
         JournalEntity::class,
         HabitEntity::class,
+        HabitRecordEntity::class,
         TaskEntitiy::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
