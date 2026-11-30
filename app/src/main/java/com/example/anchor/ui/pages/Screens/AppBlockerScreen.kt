@@ -1,5 +1,6 @@
 package com.example.anchor.ui.pages.Screens
 
+import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -11,6 +12,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -25,8 +27,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
 import androidx.navigation.NavController
+import com.example.anchor.checkAccessibilityPermission
+import com.example.anchor.data.repository.BlockedAppsRepository
+import com.example.anchor.openAccessibilitySettings
+import com.example.anchor.services.AppBlockerAccessibilityService
 import com.example.anchor.ui.theme.AnchorTheme
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Calendar
 
@@ -36,27 +43,24 @@ data class AppInfo(
     val icon: Drawable,
     val usageTime: Long
 )
-fun getTodaysAppTime(context: Context): Map<String,Long>{
-    val usm=context.getSystemService(Context.USAGE_STATS_SERVICE) as android.app.usage.UsageStatsManager
-    val calendar= Calendar.getInstance()
+
+fun getTodaysAppTime(context: Context): Map<String, Long> {
+    val usm = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
+    val calendar = Calendar.getInstance()
     calendar.set(Calendar.HOUR_OF_DAY, 0)
     calendar.set(Calendar.MINUTE, 0)
     calendar.set(Calendar.SECOND, 0)
     calendar.set(Calendar.MILLISECOND, 0)
 
-
     val startTime = calendar.timeInMillis
     val endTime = System.currentTimeMillis()
 
-    val usageStats =
-        usm.queryAndAggregateUsageStats(
-            startTime,
-            endTime
-        )
+    val usageStats = usm.queryAndAggregateUsageStats(startTime, endTime)
     return usageStats.mapValues { (_, stats) ->
         stats.totalTimeInForeground
     }
 }
+
 fun formatUsageTime(timeMillis: Long): String {
     val totalMinutes = timeMillis / 60_000
     val hours = totalMinutes / 60
@@ -67,15 +71,29 @@ fun formatUsageTime(timeMillis: Long): String {
         else -> "${minutes}m"
     }
 }
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppBlockerScreen(
     navController: NavController? = null
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val blockedAppsRepository = remember { BlockedAppsRepository.getInstance(context) }
+
+    val blockedPackages by blockedAppsRepository.blockedPackagesFlow.collectAsState(initial = emptySet())
+
+    var isAccessibilityGranted by remember { mutableStateOf(true) }
+
+    LaunchedEffect(Unit) {
+        isAccessibilityGranted = checkAccessibilityPermission(
+            context,
+            AppBlockerAccessibilityService::class.java
+        )
+    }
 
     val appsState by produceState<List<AppInfo>?>(initialValue = null, context) {
-        value = withContext(Dispatchers.IO){
+        value = withContext(Dispatchers.IO) {
             val usageMap = getTodaysAppTime(context)
             val packageManager = context.packageManager
             val intent = Intent(Intent.ACTION_MAIN).apply {
@@ -109,7 +127,7 @@ fun AppBlockerScreen(
                         )
                         appsState?.let { apps ->
                             Text(
-                                text = "${apps.size} installed apps",
+                                text = "${apps.size} installed apps • ${blockedPackages.size} blocked",
                                 fontSize = 12.sp,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -155,8 +173,65 @@ fun AppBlockerScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
+                    if (!isAccessibilityGranted) {
+                        item {
+                            Card(
+                                colors = CardDefaults.cardColors(
+                                    containerColor = MaterialTheme.colorScheme.errorContainer
+                                ),
+                                shape = RoundedCornerShape(16.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 8.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(16.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Warning,
+                                        contentDescription = "Warning",
+                                        tint = MaterialTheme.colorScheme.onErrorContainer
+                                    )
+                                    Spacer(modifier = Modifier.width(12.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "Accessibility Service Required",
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onErrorContainer,
+                                            fontSize = 14.sp
+                                        )
+                                        Text(
+                                            text = "Enable Anchor in Accessibility settings to allow app blocking.",
+                                            fontSize = 12.sp,
+                                            color = MaterialTheme.colorScheme.onErrorContainer
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Button(
+                                        onClick = { openAccessibilitySettings(context) },
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = MaterialTheme.colorScheme.error
+                                        )
+                                    ) {
+                                        Text(text = "Enable", fontSize = 12.sp)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
                     items(apps, key = { it.packageName }) { app ->
-                        AppItem(app)
+                        val isBlocked = blockedPackages.contains(app.packageName)
+                        AppItem(
+                            app = app,
+                            isBlocked = isBlocked,
+                            onToggleBlocked = { shouldBlock ->
+                                scope.launch {
+                                    blockedAppsRepository.setAppBlocked(app.packageName, shouldBlock)
+                                }
+                            }
+                        )
                     }
                 }
             }
@@ -165,7 +240,11 @@ fun AppBlockerScreen(
 }
 
 @Composable
-fun AppItem(app: AppInfo) {
+fun AppItem(
+    app: AppInfo,
+    isBlocked: Boolean,
+    onToggleBlocked: (Boolean) -> Unit
+) {
     val iconBitmap = remember(app.packageName) {
         val width = app.icon.intrinsicWidth.takeIf { it > 0 } ?: 48
         val height = app.icon.intrinsicHeight.takeIf { it > 0 } ?: 48
@@ -208,31 +287,25 @@ fun AppItem(app: AppInfo) {
                 )
                 Spacer(modifier = Modifier.height(2.dp))
 
-                    Text(
-                        text = app.packageName,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = formatUsageTime(app.usageTime),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-
-
+                Text(
+                    text = app.packageName,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = formatUsageTime(app.usageTime),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
-            var isEnabled by remember {
-                mutableStateOf(false)
-            }
+
             Switch(
-                checked = isEnabled,
-                onCheckedChange = {
-                    isEnabled = it
-                }
+                checked = isBlocked,
+                onCheckedChange = { onToggleBlocked(it) }
             )
         }
     }
@@ -247,4 +320,3 @@ fun AppBlockerScreenPreview() {
         AppBlockerScreen()
     }
 }
-
