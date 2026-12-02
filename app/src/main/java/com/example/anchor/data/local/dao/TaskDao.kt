@@ -5,17 +5,17 @@ import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
-import com.example.anchor.data.local.entity.TaskEntitiy
+import com.example.anchor.data.local.entity.TaskEntity
 import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface TaskDao {
     @Query("SELECT * FROM tasks")
-    fun getAllTasks(): Flow<List<TaskEntitiy>>
+    fun getAllTasks(): Flow<List<TaskEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertTask(task: TaskEntitiy)
+    suspend fun insertTask(task: TaskEntity)
 
     @Delete
-    suspend fun deleteTask(task: TaskEntitiy)
+    suspend fun deleteTask(task: TaskEntity)
 }

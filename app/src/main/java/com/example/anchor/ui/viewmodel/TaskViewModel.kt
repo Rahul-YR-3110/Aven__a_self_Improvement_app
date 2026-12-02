@@ -2,7 +2,7 @@ package com.example.anchor.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.anchor.data.local.entity.TaskEntitiy
+import com.example.anchor.data.local.entity.TaskEntity
 import com.example.anchor.data.repository.AnchorRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -23,17 +23,17 @@ class TaskViewModel(private val repository: AnchorRepository) : ViewModel() {
     fun addTask(title: String) {
         if (title.isBlank()) return
         viewModelScope.launch {
-            repository.insertTask(TaskEntitiy(title = title.trim()))
+            repository.insertTask(TaskEntity(title = title.trim()))
         }
     }
 
-    fun toggleTaskCompletion(task: TaskEntitiy) {
+    fun toggleTaskCompletion(task: TaskEntity) {
         viewModelScope.launch {
             repository.insertTask(task.copy(isCompleted = !task.isCompleted))
         }
     }
 
-    fun deleteTask(task: TaskEntitiy) {
+    fun deleteTask(task: TaskEntity) {
         viewModelScope.launch {
             repository.deleteTask(task)
         }
@@ -45,5 +45,5 @@ class TaskViewModel(private val repository: AnchorRepository) : ViewModel() {
 }
 
 data class TaskUiState(
-    val taskList: List<TaskEntitiy> = listOf()
+    val taskList: List<TaskEntity> = listOf()
 )

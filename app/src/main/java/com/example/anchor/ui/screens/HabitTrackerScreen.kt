@@ -1,7 +1,11 @@
 package com.example.anchor.ui.screens
 
-import androidx.compose.foundation.background
+
+
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -9,11 +13,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.LocalFireDepartment
-import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -31,6 +31,7 @@ import androidx.navigation.NavController
 import com.example.anchor.data.local.entity.HabitEntity
 import com.example.anchor.ui.provider.AppViewModelProvider
 import com.example.anchor.ui.theme.AnchorTheme
+import com.example.anchor.ui.theme.Typography
 import com.example.anchor.ui.viewmodel.HabitItemUiState
 import com.example.anchor.ui.viewmodel.HabitViewModel
 import java.time.DayOfWeek
@@ -48,22 +49,8 @@ fun HabitTrackerScreen(
     var habitToDelete by remember { mutableStateOf<HabitEntity?>(null) }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        floatingActionButton = {
-            FloatingActionButton(
-                onClick = { showAddHabit = true },
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-                shape = CircleShape,
-                modifier = Modifier.size(64.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Add,
-                    contentDescription = "Add Habit",
-                    modifier = Modifier.size(32.dp)
-                )
-            }
-        }
+        bottomBar = { AvenBottomNavigationBar(navController, 2) },
+        containerColor = MaterialTheme.colorScheme.background
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -71,87 +58,49 @@ fun HabitTrackerScreen(
                 .padding(innerPadding)
                 .padding(horizontal = 20.dp)
         ) {
-            Spacer(modifier = Modifier.height(16.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = "Habits & Routines",
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-                UserFirstletter(navController)
-            }
-            HorizontalDivider(modifier = Modifier.padding(top = 5.dp))
+            // Header
+            HabitHeader()
 
             Spacer(modifier = Modifier.height(16.dp))
-            Text(
-                text = "${uiState.habits.size} ${if (uiState.habits.size == 1) "habit" else "habits"} active",
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
-                modifier = Modifier.padding(start = 4.dp, bottom = 12.dp)
-            )
+
+            // Streak Summary Banner
+            StreakSummaryCard(uiState)
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // New Habit Button
+            Button(
+                onClick = { showAddHabit = true },
+                shape = RoundedCornerShape(28.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                ),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(vertical = 16.dp),
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(20.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("New Habit", style = Typography.labelLarge)
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Habits List
             if (uiState.habits.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(64.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Repeat,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                                modifier = Modifier.size(36.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Text(
-                            text = "No habits tracked yet",
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 16.sp,
-                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f)
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "Tap the + button below to start tracking.",
-                            fontSize = 13.sp,
-                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f)
-                        )
-                    }
-                }
+                EmptyHabitsState(modifier = Modifier.weight(1f))
             } else {
-                LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
-                    contentPadding = PaddingValues(bottom = 90.dp),
+                HabitsList(
+                    habits = uiState.habits,
+                    mondayDate = uiState.currentWeekMonday,
+                    onDelete = { habitToDelete = it },
+                    onDayClick = { habit, date -> viewModel.onDayTapped(habit, date) },
                     modifier = Modifier.weight(1f)
-                ) {
-                    items(uiState.habits, key = { it.habit.id }) { itemState ->
-                        SimpleHabitCard(
-                            itemState = itemState,
-                            mondayDate = uiState.currentWeekMonday,
-                            onDelete = { habitToDelete = itemState.habit },
-                            onDayClick = { date ->
-                                viewModel.onDayTapped(itemState.habit, date)
-                            }
-                        )
-                    }
-                }
+                )
             }
 
             // Delete Confirmation Dialog
@@ -182,7 +131,7 @@ fun HabitTrackerScreen(
             }
 
             if (showAddHabit) {
-                SimpleAddHabitBottomSheet(
+                AddHabitBottomSheet(
                     onDismiss = { showAddHabit = false },
                     onSave = { title, targetPerDay ->
                         viewModel.addHabit(title, targetPerDay)
@@ -195,7 +144,140 @@ fun HabitTrackerScreen(
 }
 
 @Composable
-fun SimpleHabitCard(
+fun HabitHeader() {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column {
+            Text("Habit & Streak Builder", style = Typography.headlineLarge)
+            Text("Build steady daily rhythms", style = Typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+fun StreakSummaryCard(uiState: com.example.anchor.ui.viewmodel.HabitUiState) {
+    val longestStreak = uiState.habits.maxOfOrNull { it.habit.streak } ?: 0
+    val today = LocalDate.now()
+    val completedToday = uiState.habits.count { item ->
+        val record = item.recordsByDate[today.toString()]
+        record?.isCompleted == true
+    }
+    val totalHabits = uiState.habits.size
+
+    Card(
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+    ) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(MaterialTheme.colorScheme.secondaryContainer),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Default.LocalFireDepartment,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(16.dp))
+                Column {
+                    Text("Longest Active Streak", style = Typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("$longestStreak Days", style = Typography.headlineMedium, fontWeight = FontWeight.Bold)
+                }
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text("Today", style = Typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    "$completedToday / $totalHabits",
+                    style = Typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.secondary
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun EmptyHabitsState(modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier.fillMaxWidth(),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+            modifier = Modifier.padding(32.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(64.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.Default.Repeat,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                    modifier = Modifier.size(36.dp)
+                )
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = "No habits tracked yet",
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 16.sp,
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f)
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = "Tap 'New Habit' to start tracking.",
+                fontSize = 13.sp,
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f)
+            )
+        }
+    }
+}
+
+@Composable
+fun HabitsList(
+    habits: List<HabitItemUiState>,
+    mondayDate: LocalDate,
+    onDelete: (HabitEntity) -> Unit,
+    onDayClick: (HabitEntity, LocalDate) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    LazyColumn(
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(bottom = 100.dp),
+        modifier = modifier
+    ) {
+        items(habits, key = { it.habit.id }) { itemState ->
+            HabitRow(
+                itemState = itemState,
+                mondayDate = mondayDate,
+                onDelete = { onDelete(itemState.habit) },
+                onDayClick = { date -> onDayClick(itemState.habit, date) }
+            )
+        }
+    }
+}
+
+@Composable
+fun HabitRow(
     itemState: HabitItemUiState,
     mondayDate: LocalDate,
     onDelete: () -> Unit,
@@ -212,64 +294,68 @@ fun SimpleHabitCard(
     } else 0f
 
     Card(
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
+            modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            // Habit Header
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = habit.title,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
-                        ) {
-                            Text(
-                                text = "${habit.dailyTarget}× / day",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = Color(0xFFF59E0B).copy(alpha = 0.15f)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                    Spacer(modifier = Modifier.width(28.dp)) // Align with check button
+                    Column {
+                        Text(
+                            text = habit.title,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
                             ) {
-                                Icon(
-                                    imageVector = Icons.Default.LocalFireDepartment,
-                                    contentDescription = "Streak",
-                                    tint = Color(0xFFF59E0B),
-                                    modifier = Modifier.size(14.dp)
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
                                 Text(
-                                    text = "${habit.streak} ${if (habit.streak == 1) "day" else "days"}",
+                                    text = "${habit.dailyTarget}× / day",
                                     fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color(0xFFF59E0B)
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                                 )
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = Color(0xFFF59E0B).copy(alpha = 0.15f)
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.LocalFireDepartment,
+                                        contentDescription = "Streak",
+                                        tint = Color(0xFFF59E0B),
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = "${habit.streak} ${if (habit.streak == 1) "day" else "days"}",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFFF59E0B)
+                                    )
+                                }
                             }
                         }
                     }
@@ -281,15 +367,11 @@ fun SimpleHabitCard(
                         contentColor = MaterialTheme.colorScheme.error.copy(alpha = 0.7f)
                     )
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Delete,
-                        contentDescription = "Delete Habit",
-                        modifier = Modifier.size(20.dp)
-                    )
+                    Icon(Icons.Default.Delete, contentDescription = "Delete Habit", modifier = Modifier.size(20.dp))
                 }
             }
 
-            // Weekly Progress Bar Section
+            // Weekly Progress Bar
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -303,23 +385,11 @@ fun SimpleHabitCard(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = "Weekly Progress",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = "$totalWeeklyCompletions / $totalWeeklyTarget times",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
+                    Text("Weekly Progress", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("$totalWeeklyCompletions / $totalWeeklyTarget times", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
                 }
-
-                // Simple static linear progress bar (NO animation)
                 LinearProgressIndicator(
-                    progress = { progressFraction },
+                    progress = progressFraction,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(6.dp)
@@ -354,14 +424,11 @@ fun SimpleHabitCard(
                             textAlign = TextAlign.Center
                         )
 
-                        // Simple static fillable button (Every day is clickable)
-                        SimpleFillableDayButton(
+                        FillableDayButton(
                             completedCount = completedCount,
                             targetCount = habit.dailyTarget,
                             isToday = isToday,
-                            enabled = true,
-                            onClick = { onDayClick(date) },
-                            modifier = Modifier.fillMaxWidth()
+                            onClick = { onDayClick(date) }
                         )
                     }
                 }
@@ -370,12 +437,8 @@ fun SimpleHabitCard(
     }
 }
 
-/**
- * Simple Day Button that fills up vertically by 1/N on each tap.
- * NO animations used.
- */
 @Composable
-fun SimpleFillableDayButton(
+fun FillableDayButton(
     completedCount: Int,
     targetCount: Int,
     isToday: Boolean,
@@ -421,7 +484,7 @@ fun SimpleFillableDayButton(
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        // Vertical Fill Box (fills from bottom to top by 1/N on each tap)
+        // Vertical Fill Box
         if (progress > 0f) {
             Box(
                 modifier = Modifier
@@ -432,14 +495,9 @@ fun SimpleFillableDayButton(
             )
         }
 
-        // Content label (Checkmark when done, or fraction like 1/3, 2/3)
+        // Content
         if (isCompleted) {
-            Icon(
-                imageVector = Icons.Default.Check,
-                contentDescription = "Completed",
-                tint = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier.size(20.dp)
-            )
+            Icon(Icons.Default.Check, contentDescription = "Completed", tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(20.dp))
         } else {
             if (targetCount > 1) {
                 Text(
@@ -462,7 +520,7 @@ fun SimpleFillableDayButton(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SimpleAddHabitBottomSheet(
+fun AddHabitBottomSheet(
     onDismiss: () -> Unit,
     onSave: (title: String, targetPerDay: Int) -> Unit
 ) {
@@ -474,9 +532,7 @@ fun SimpleAddHabitBottomSheet(
         containerColor = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface,
         dragHandle = {
-            BottomSheetDefaults.DragHandle(
-                color = MaterialTheme.colorScheme.primary
-            )
+            BottomSheetDefaults.DragHandle(color = MaterialTheme.colorScheme.primary)
         }
     ) {
         Column(
@@ -485,19 +541,8 @@ fun SimpleAddHabitBottomSheet(
                 .padding(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Text(
-                text = "New Habit",
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-
-            Text(
-                text = "Quick Presets",
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Text("New Habit", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+            Text("Quick Presets", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
             OutlinedTextField(
                 value = habitTitle,
@@ -514,13 +559,9 @@ fun SimpleAddHabitBottomSheet(
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text("Habit Title") }
             )
+
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = "Times per day",
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Text("Times per day", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.fillMaxWidth()
@@ -567,25 +608,19 @@ fun SimpleAddHabitBottomSheet(
     }
 }
 
+// Previews
+@Preview(showSystemUi = true, name = "Habit Tracker - Light")
 @Composable
-@Preview
-fun HabitScreenPreview() {
-    AnchorTheme(true) {
-        SimpleHabitCard(
-            itemState = HabitItemUiState(
-                habit = HabitEntity(id = "1", title = "Drink Water 💧", dailyTarget = 3, createdAt = LocalDateTime.now())
-            ),
-            mondayDate = LocalDate.now().with(DayOfWeek.MONDAY),
-            onDelete = {},
-            onDayClick = {}
-        )
+fun HabitTrackerLightPreview() {
+    AnchorTheme(darkTheme = false) {
+        HabitTrackerScreen(navController = null)
     }
 }
+
+@Preview(showSystemUi = true, name = "Habit Tracker - Dark")
 @Composable
-@Preview
-fun AddHabitBottomSheetPreview() {
-    AnchorTheme(true) {
-        HabitTrackerScreen(
-        )
+fun HabitTrackerDarkPreview() {
+    AnchorTheme(darkTheme = true) {
+        HabitTrackerScreen(navController = null)
     }
 }

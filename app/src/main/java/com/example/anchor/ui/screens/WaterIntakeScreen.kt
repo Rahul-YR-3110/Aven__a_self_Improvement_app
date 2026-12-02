@@ -1,444 +1,267 @@
 package com.example.anchor.ui.screens
 
-import android.Manifest
-import android.content.pm.PackageManager
-import android.os.Build
-import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.animateContentSize
+
+
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.delay
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.rotate
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Alarm
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.NotificationsActive
-import androidx.compose.material.icons.filled.NotificationsOff
-import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat
-import com.example.anchor.service.worker.ReminderScheduler
+import androidx.navigation.NavController
 import com.example.anchor.ui.theme.AnchorTheme
-import com.example.anchor.util.ReminderSettings
-import kotlin.math.roundToInt
+import com.example.anchor.ui.theme.Typography
+import com.example.anchor.util.UserPreferences
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun WaterIntakeScreen() {
-    val context = LocalContext.current
-    // Restore saved settings or default
-    val savedStart = remember { ReminderSettings.startHour(context).toFloat() }
-    val savedEnd = remember { ReminderSettings.endHour(context).toFloat() }
-    val savedInterval = remember { ReminderSettings.intervalMinutes(context).toFloat() }
-
-    var intervalMinutes by remember { mutableFloatStateOf(savedInterval) }
-    var activeHoursRange by remember { mutableStateOf(savedStart..savedEnd) }
-    var reminderSaved by remember { mutableStateOf(false) }
-
-    val permissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { isGranted ->
-        if (isGranted) {
-            val startH = activeHoursRange.start.roundToInt()
-            val endH = activeHoursRange.endInclusive.roundToInt()
-            val intervalM = intervalMinutes.roundToInt()
-
-            ReminderSettings.saveinterval(context, startH, endH, intervalM)
-            ReminderScheduler.start(context, intervalM)
-            reminderSaved = true
-            Toast.makeText(context, "Water reminder scheduled!", Toast.LENGTH_SHORT).show()
-        } else {
-            Toast.makeText(context, "Notification permission denied", Toast.LENGTH_SHORT).show()
-        }
-    }
+fun WaterIntakeScreen(
+    navController: NavController? = null
+) {
+    var waterMl by remember { mutableStateOf(1500) }
+    val goal = 2500
+    val pct = (waterMl.toFloat() / goal).coerceIn(0f, 1f)
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        bottomBar = { AvenBottomNavigationBar(navController, 0) },
+        containerColor = MaterialTheme.colorScheme.background
     ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
                 .padding(horizontal = 20.dp)
-                .verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(modifier = Modifier.height(16.dp))
+            // Header with Back button
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = "Water Intake",
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-            }
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // Main Reminder Settings Card
-            Card(
-                shape = RoundedCornerShape(28.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                ),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .animateContentSize()
+                    .padding(top = 16.dp, bottom = 24.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = { navController?.popBackStack() }) {
+                    Icon(Icons.Default.ArrowBack, contentDescription = "Back", modifier = Modifier.size(24.dp))
+                }
+                Text("Hydration", style = Typography.titleLarge)
+                Icon(Icons.Default.Person, contentDescription = "Profile", modifier = Modifier.size(24.dp))
+            }
+
+            // Progress Card
+            Card(
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
             ) {
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top=10.dp,start=24.dp, end=24.dp, bottom = 16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                    modifier = Modifier.padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
+                    // Water Drop Ring
                     Box(
                         modifier = Modifier
-                            .size(56.dp)
+                            .size(144.dp)
                             .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primaryContainer),
+                            .border(
+                                width = 8.dp,
+                                color = MaterialTheme.colorScheme.secondaryContainer,
+                                shape = CircleShape
+                            )
+                            .background(
+                                MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.4f),
+                                shape = CircleShape
+                            ),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.WaterDrop,
-                            contentDescription = "Water Reminder",
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(32.dp)
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    Text(
-                        text = "Water Reminder Settings",
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        textAlign = TextAlign.Center
-                    )
-
-                    Spacer(modifier = Modifier.height(4.dp))
-
-                    Text(
-                        text = "Customize your notification interval & active hours",
-                        fontSize = 13.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center
-                    )
-
-                    Spacer(modifier = Modifier.height(24.dp))
-
-                    // SECTION 1: Reminder Frequency
-                    Text(
-                        text = "Reminder Frequency",
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.align(Alignment.Start)
-                    )
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    // Selected Interval Display Badge
-                    Surface(
-                        shape = RoundedCornerShape(20.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
-                        ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Icon(
-                                imageVector = Icons.Default.Alarm,
+                                Icons.Default.WaterDrop,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.size(18.dp)
+                                tint = MaterialTheme.colorScheme.secondary,
+                                modifier = Modifier.size(24.dp)
                             )
-                            Spacer(modifier = Modifier.width(8.dp))
+                            Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = "Every ${formatMinutes(intervalMinutes.roundToInt())}",
-                                fontSize = 16.sp,
+                                "${waterMl.toString().replace(Regex("(?<=\\d)(?=(\\d{3})+$)"), ",")}",
+                                style = Typography.titleLarge,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                "${(pct * 100).toInt()}% of 2,500 ml",
+                                style = Typography.labelMedium,
+                                color = MaterialTheme.colorScheme.secondary
                             )
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(16.dp))
-                    val intervals = listOf(15f, 30f, 45f, 60f, 75f, 90f, 120f)
-                    val currentMinutes = intervalMinutes.roundToInt()
-                    val currentIndex = intervals.indexOfFirst { it.roundToInt() == currentMinutes }
-                        .coerceAtLeast(0)
-                        .toFloat()
-
-                    // Frequency Slider
-                    Slider(
-                        value = currentIndex,
-                        onValueChange = { index ->
-                            val selectedIndex = index.roundToInt().coerceIn(0, intervals.lastIndex)
-                            intervalMinutes = intervals[selectedIndex]
-                            reminderSaved = false
-                        },
-                        valueRange = 0f..(intervals.size - 1).toFloat(),
-                        steps = intervals.size - 2, // 5 steps between 7 items
-                        colors = SliderDefaults.colors(
-                            thumbColor = MaterialTheme.colorScheme.primary,
-                            activeTrackColor = MaterialTheme.colorScheme.primary,
-                            inactiveTrackColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
-                        ),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            text = "15 min",
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = "1 hr",
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = "2 hrs",
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                    // Linear Progress Bar
+                    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        LinearProgressIndicator(
+                            progress = pct,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(6.dp)
+                                .clip(CircleShape),
+                            color = MaterialTheme.colorScheme.secondary,
+                            trackColor = MaterialTheme.colorScheme.surfaceVariant
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(28.dp))
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.7f))
-                    Spacer(modifier = Modifier.height(24.dp))
-
-                    // SECTION 2: Active Hours Window Range
-                    val startHourStr = formatHour(activeHoursRange.start)
-                    val endHourStr = formatHour(activeHoursRange.endInclusive)
-
-                    Text(
-                        text = "Active Window in a Day",
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.align(Alignment.Start)
-                    )
-
-                    Spacer(modifier = Modifier.height(4.dp))
-
-                    Text(
-                        text = "Notifications will only be sent during these hours",
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.align(Alignment.Start)
-                    )
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    // Active Window Badge
-                    Surface(
-                        shape = RoundedCornerShape(20.dp),
-                        color = MaterialTheme.colorScheme.secondaryContainer,
-                        modifier = Modifier.fillMaxWidth()
+                    // Quick Add Buttons
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Schedule,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = "$startHourStr – $endHourStr",
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer
-                            )
+                        QuickAddButton("+ 150 ml", 150, MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f), MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.weight(1f)) {
+                            waterMl = (waterMl + 150).coerceAtMost(3500)
                         }
-                    }
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    // Custom Active Hours RangeSlider
-                    RangeSlider(
-                        value = activeHoursRange,
-                        onValueChange = { range ->
-                            if (range.endInclusive - range.start >= 1f) {
-                                activeHoursRange = range
-                                reminderSaved = false
-                            }
-                        },
-                        valueRange = 6f..23f, // 6:00 AM to 11:00 PM
-                        steps = 16,
-                        colors = SliderDefaults.colors(
-                            thumbColor = MaterialTheme.colorScheme.primary,
-                            activeTrackColor = MaterialTheme.colorScheme.primary,
-                            inactiveTrackColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
-                        ),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            text = "6 AM",
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = "2 PM",
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = "11 PM",
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(32.dp))
-
-                    // Save / Set Reminder Button
-                    Button(
-                        onClick = {
-                            val startH = activeHoursRange.start.roundToInt()
-                            val endH = activeHoursRange.endInclusive.roundToInt()
-                            val intervalM = intervalMinutes.roundToInt()
-
-                            val needsPermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-                            val alreadyAllowed = !needsPermission || ContextCompat.checkSelfPermission(
-                                context,
-                                Manifest.permission.POST_NOTIFICATIONS
-                            ) == PackageManager.PERMISSION_GRANTED
-
-                            if (alreadyAllowed) {
-                                ReminderSettings.saveinterval(context, startH, endH, intervalM)
-                                ReminderScheduler.start(context, intervalM)
-                                reminderSaved = true
-                                Toast.makeText(context, "Water reminder scheduled!", Toast.LENGTH_SHORT).show()
-                            } else {
-                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                    permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                                }
-                            }
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(52.dp),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary
-                        )
-                    ) {
-                        Icon(
-                            imageVector = if (reminderSaved) Icons.Default.Check else Icons.Default.NotificationsActive,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = if (reminderSaved) "Saved ($startHourStr–$endHourStr, Every ${formatMinutes(currentMinutes)})" else "Set Water Reminder",
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                    Spacer(modifier=Modifier.height(4.dp))
-                    Button(
-                        onClick = {
-                            ReminderScheduler.stop(context)
-                            if (reminderSaved){
-                                Toast.makeText(context, "Water reminder Cancelled", Toast.LENGTH_SHORT).show()
-                            }
-                            reminderSaved = false
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(52.dp),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.error,
-                            contentColor = MaterialTheme.colorScheme.onError
-                        )
-                    ){
-                            Icon(
-                                imageVector = Icons.Default.NotificationsOff,
-                                contentDescription = null,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = "Cancel Reminder",
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold
-                            )
+                        QuickAddButton("+ 250 ml", 250, MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary, modifier = Modifier.weight(1f)) {
+                            waterMl = (waterMl + 250).coerceAtMost(3500)
+                        }
+                        QuickAddButton("+ 500 ml", 500, MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f), MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.weight(1f)) {
+                            waterMl = (waterMl + 500).coerceAtMost(3500)
+                        }
                     }
                 }
             }
+
             Spacer(modifier = Modifier.height(24.dp))
+
+            // Reminders Section
+            RemindersSection()
         }
     }
 }
 
-fun formatMinutes(minutes: Int): String {
-    return when {
-        minutes < 60 -> "$minutes min"
-        minutes == 60 -> "1 hr"
-        minutes % 60 == 0 -> "${minutes / 60} hrs"
-        else -> "${minutes / 60} hr ${minutes % 60} min"
-    }
-}
-
-fun formatHour(hourFloat: Float): String {
-    val hour = hourFloat.roundToInt() % 24
-    return when {
-        hour == 0 -> "12 AM"
-        hour < 12 -> "$hour AM"
-        hour == 12 -> "12 PM"
-        else -> "${hour - 12} PM"
+@Composable
+fun QuickAddButton(label: String, amount: Int, bgColor: Color, textColor: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        shape = RoundedCornerShape(28.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = bgColor,
+            contentColor = textColor
+        ),
+        modifier = modifier
+    ) {
+        Text(label, style = Typography.labelMedium, modifier = Modifier.padding(vertical = 10.dp))
     }
 }
 
 @Composable
-@Preview(showSystemUi = true, name = "Dark Mode")
-fun WaterIntakeScreenPreview() {
-    AnchorTheme(darkTheme = true) {
-        WaterIntakeScreen()
+fun RemindersSection() {
+    var remindersEnabled by remember { mutableStateOf(true) }
+    var selectedInterval by remember { mutableStateOf("Every 90m") }
+    val intervals = listOf("Every 60m", "Every 90m", "Every 2h")
+
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text("Reminder Schedule", style = Typography.titleMedium, modifier = Modifier.fillMaxWidth())
+
+        // Toggle
+        Card(
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
+                    Text("Background Notifications", style = Typography.titleMedium)
+                    Text("Scheduled locally via WorkManager", style = Typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Switch(
+                    checked = remindersEnabled,
+                    onCheckedChange = { remindersEnabled = it },
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                        checkedTrackColor = MaterialTheme.colorScheme.primary,
+                        uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                    )
+                )
+            }
+        }
+
+        // Interval Chips
+        Card(
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+        ) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Reminder Interval", style = Typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    intervals.forEach { interval ->
+                        val isSelected = (interval == selectedInterval)
+                        FilterChip(
+                            selected = isSelected,
+                            onClick = { selectedInterval = interval },
+                            label = { Text(interval) },
+                            shape = RoundedCornerShape(20.dp),
+                            modifier = Modifier.weight(1f),
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                                selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                labelColor = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        )
+                    }
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("Quiet hours", style = Typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("22:00 – 07:30", style = Typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                }
+            }
+        }
     }
 }
 
+// Previews
+@Preview(showSystemUi = true, name = "Water Intake - Light")
 @Composable
-@Preview(showSystemUi = true, name = "Light Mode")
-fun WaterIntakeScreenLightPreview() {
+fun WaterIntakeLightPreview() {
     AnchorTheme(darkTheme = false) {
-        WaterIntakeScreen()
+        WaterIntakeScreen(navController = null)
+    }
+}
+
+@Preview(showSystemUi = true, name = "Water Intake - Dark")
+@Composable
+fun WaterIntakeDarkPreview() {
+    AnchorTheme(darkTheme = true) {
+        WaterIntakeScreen(navController = null)
     }
 }

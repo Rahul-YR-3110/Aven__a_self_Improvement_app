@@ -8,7 +8,7 @@ import com.example.anchor.AnchorApplication
 import com.example.anchor.data.local.entity.HabitEntity
 import com.example.anchor.data.local.entity.HabitRecordEntity
 import com.example.anchor.data.local.entity.JournalEntity
-import com.example.anchor.data.local.entity.TaskEntitiy
+import com.example.anchor.data.local.entity.TaskEntity
 import com.example.anchor.data.repository.AnchorRepository
 import com.example.anchor.ui.viewmodel.HabitViewModel
 import com.example.anchor.ui.viewmodel.JournalViewModel
@@ -51,9 +51,9 @@ private object PreviewAnchorRepository : AnchorRepository {
     override suspend fun upsertHabitRecord(record: HabitRecordEntity) {}
     override suspend fun deleteRecordsOlderThan(currentWeekStartDate: String) {}
 
-    override fun getAllTasks(): Flow<List<TaskEntitiy>> = flowOf(emptyList())
-    override suspend fun insertTask(task: TaskEntitiy) {}
-    override suspend fun deleteTask(task: TaskEntitiy) {}
+    override fun getAllTasks(): Flow<List<TaskEntity>> = flowOf(emptyList())
+    override suspend fun insertTask(task: TaskEntity) {}
+    override suspend fun deleteTask(task: TaskEntity) {}
 }
 
 /**

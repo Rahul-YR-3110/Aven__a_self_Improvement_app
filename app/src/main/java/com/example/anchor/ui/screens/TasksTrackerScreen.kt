@@ -1,40 +1,42 @@
 package com.example.anchor.ui.screens
 
-import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.BorderStroke
+
+
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.delay
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.rotate
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.text.style.TextAlign
+
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Checklist
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.TaskAlt
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
-import com.example.anchor.data.local.entity.TaskEntitiy
-import com.example.anchor.ui.provider.AppViewModelProvider
 import com.example.anchor.ui.theme.AnchorTheme
+import com.example.anchor.ui.theme.Typography
 import com.example.anchor.ui.viewmodel.TaskViewModel
+import com.example.anchor.ui.provider.AppViewModelProvider
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.anchor.data.local.entity.TaskEntity
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -43,31 +45,15 @@ fun TasksTrackerScreen(
     viewModel: TaskViewModel = viewModel(factory = AppViewModelProvider.Factory)
 ) {
     val uiState by viewModel.taskUiState.collectAsState()
-    var showAddTask by remember { mutableStateOf(false) }
-    var isCompletedExpanded by remember { mutableStateOf(false) }
-    var taskToDelete by remember { mutableStateOf<TaskEntitiy?>(null) }
-    val activeTasks = remember(uiState.taskList) { uiState.taskList.filter { !it.isCompleted } }
-    val completedTasks = remember(uiState.taskList) { uiState.taskList.filter { it.isCompleted } }
-    val totalTasks = uiState.taskList.size
-    val completionProgress = if (totalTasks > 0) completedTasks.size.toFloat() / totalTasks.toFloat() else 0f
+    var showCompleted by remember { mutableStateOf(false) }
+    var newTaskText by remember { mutableStateOf("") }
+
+    val activeTasks = uiState.taskList.filter { !it.isCompleted }
+    val completedTasks = uiState.taskList.filter { it.isCompleted }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        floatingActionButton = {
-            FloatingActionButton(
-                onClick = { showAddTask = true },
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-                shape = CircleShape,
-                modifier = Modifier.size(64.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Add,
-                    contentDescription = "Add Task",
-                    modifier = Modifier.size(32.dp)
-                )
-            }
-        }
+        bottomBar = { AvenBottomNavigationBar(navController, 3) },
+        containerColor = MaterialTheme.colorScheme.background
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -75,432 +61,138 @@ fun TasksTrackerScreen(
                 .padding(innerPadding)
                 .padding(horizontal = 20.dp)
         ) {
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Title Header
+            // Header
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 16.dp, bottom = 16.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "Tasks & To-Dos",
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-                UserFirstletter(navController)
-            }
-            HorizontalDivider(modifier=Modifier.padding(top = 5.dp))
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Motivational Task Banner Card
-            Card(
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
-                ),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(44.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Checklist,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(14.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Stay Organized",
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = "Focus on one task at a time and celebrate your small wins.",
-                                fontSize = 13.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                lineHeight = 18.sp
-                            )
-                        }
-                    }
-
-                    if (totalTasks > 0) {
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "${completedTasks.size} of $totalTasks completed",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Text(
-                                text = "${(completionProgress * 100).toInt()}%",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(6.dp))
-                        LinearProgressIndicator(
-                            progress = { completionProgress },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(6.dp)
-                                .clip(RoundedCornerShape(3.dp)),
-                            color = MaterialTheme.colorScheme.primary,
-                            trackColor = MaterialTheme.colorScheme.surfaceVariant
-                        )
-                    }
+                IconButton(onClick = { navController?.popBackStack() }) {
+                    Icon(Icons.Default.ArrowBack, contentDescription = "Back", modifier = Modifier.size(24.dp))
                 }
+                Text("Task Tracker", style = Typography.titleLarge)
+                Icon(Icons.Default.Person, contentDescription = "Profile", modifier = Modifier.size(24.dp))
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
-            Text(
-                text = if (activeTasks.size == 1) "1 Active Task" else "${activeTasks.size} Active Tasks",
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
-                modifier = Modifier.padding(start = 4.dp, bottom = 12.dp)
-            )
-            if (uiState.taskList.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(64.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.TaskAlt,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                                modifier = Modifier.size(36.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Text(
-                            text = "No tasks on your list!",
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 16.sp,
-                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f)
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "Tap the + button below to add your first task.",
-                            fontSize = 13.sp,
-                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f)
-                        )
-                    }
-                }
-            } else {
-                LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    contentPadding = PaddingValues(bottom = 90.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    if (activeTasks.isNotEmpty()) {
-                        item {
-                            Text(
-                                text = "Active Tasks",
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onBackground,
-                                modifier = Modifier.padding(vertical = 2.dp, horizontal = 2.dp)
-                            )
-                        }
-                        items(activeTasks, key = { it.id }) { task ->
-                            TaskEntryCard(
-                                task = task,
-                                onToggle = { viewModel.toggleTaskCompletion(task) },
-                                onDelete = { taskToDelete = task }
-                            )
-                        }
-                    } else if (completedTasks.isNotEmpty()) {
-                        item {
-                            Card(
-                                shape = RoundedCornerShape(16.dp),
-                                colors = CardDefaults.cardColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                                ),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text(
-                                    text = "All caught up! No active tasks.",
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(16.dp)
-                                )
-                            }
-                        }
-                    }
-                    if (completedTasks.isNotEmpty()) {
-                        item {
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { isCompletedExpanded = !isCompletedExpanded }
-                                    .padding(vertical = 8.dp, horizontal = 2.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text(
-                                    text = "Completed (${completedTasks.size})",
-                                    fontSize = 16.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f)
-                                )
-                                Icon(
-                                    imageVector = if (isCompletedExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
-                                    contentDescription = if (isCompletedExpanded) "Collapse completed tasks" else "Expand completed tasks",
-                                    tint = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f)
-                                )
-                            }
-                        }
-
-                        if (isCompletedExpanded) {
-                            items(completedTasks, key = { it.id }) { task ->
-                                TaskEntryCard(
-                                    task = task,
-                                    onToggle = { viewModel.toggleTaskCompletion(task) },
-                                    onDelete = { taskToDelete = task }
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-            taskToDelete?.let { task ->
-                AlertDialog(
-                    onDismissRequest = { taskToDelete = null },
-                    title = { Text("Delete Task?") },
-                    text = { Text("Are you sure you want to delete '${task.title}'?") },
-                    confirmButton = {
-                        TextButton(
-                            onClick = {
-                                viewModel.deleteTask(task)
-                                taskToDelete = null
-                            },
-                            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                        ) {
-                            Text("Delete", fontWeight = FontWeight.Bold)
-                        }
-                    },
-                    dismissButton = {
-                        TextButton(onClick = { taskToDelete = null }) {
-                            Text("Cancel")
-                        }
-                    },
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    shape = RoundedCornerShape(20.dp)
-                )
-            }
-
-            if (showAddTask) {
-                AddTaskBottomSheet(
-                    onDismiss = { showAddTask = false },
-                    onSave = { title ->
-                        viewModel.addTask(title)
-                        showAddTask = false
-                    }
-                )
-            }
-        }
-    }
-}
-
-@Composable
-fun TaskEntryCard(
-    task: TaskEntitiy,
-    onToggle: () -> Unit,
-    onDelete: () -> Unit
-) {
-    Card(
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        ),
-        border = if (!task.isCompleted) BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)) else null,
-        modifier = Modifier
-            .fillMaxWidth()
-            .animateContentSize()
-            .clickable { onToggle() }
-    ) {
-        Row(
-            modifier = Modifier
-                .padding(16.dp)
-                .fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Checkbox(
-                checked = task.isCompleted,
-                onCheckedChange = { onToggle() },
-                colors = CheckboxDefaults.colors(
-                    checkedColor = MaterialTheme.colorScheme.primary,
-                    uncheckedColor = MaterialTheme.colorScheme.outline
-                )
-            )
-
-            Spacer(modifier = Modifier.width(12.dp))
-
-            Text(
-                text = task.title,
-                fontSize = 15.sp,
-                fontWeight = if (task.isCompleted) FontWeight.Normal else FontWeight.Medium,
-                color = if (task.isCompleted) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f) else MaterialTheme.colorScheme.onSurface,
-                textDecoration = if (task.isCompleted) TextDecoration.LineThrough else TextDecoration.None,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
-
-            IconButton(
-                onClick = onDelete,
-                colors = IconButtonDefaults.iconButtonColors(
-                    contentColor = MaterialTheme.colorScheme.error.copy(alpha = 0.7f)
-                )
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Delete,
-                    contentDescription = "Delete Task",
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun AddTaskBottomSheet(
-    onDismiss: () -> Unit,
-    onSave: (title: String) -> Unit
-) {
-    var taskTitle by remember { mutableStateOf("") }
-    val presetSuggestions = listOf(
-        "Review Code 💻",
-        "Pay Bills 💳",
-        "Workout 🏋️‍♂️",
-        "Read 15 Mins 📖",
-        "Grocery Shopping 🛒"
-    )
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surface,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        dragHandle = {
-            BottomSheetDefaults.DragHandle(
-                color = MaterialTheme.colorScheme.primary
-            )
-        }
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Text(
-                text = "New Task",
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-
-            Text(
-                text = "Quick Presets",
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                items(presetSuggestions) { preset ->
-                    SuggestionChip(
-                        onClick = { taskTitle = preset },
-                        label = { Text(preset, fontSize = 12.sp) },
-                        shape = RoundedCornerShape(16.dp)
-                    )
-                }
-            }
-
-            OutlinedTextField(
-                value = taskTitle,
-                onValueChange = { taskTitle = it },
-                placeholder = { Text("e.g. Read 10 pages, Pay bills") },
-                singleLine = true,
-                shape = RoundedCornerShape(16.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-                    focusedTextColor = MaterialTheme.colorScheme.onSurface,
-                    unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
-                    focusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                    unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-                ),
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("Task Title") }
-            )
-
+            // Quick Add Task
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 16.dp),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                TextButton(onClick = onDismiss) {
-                    Text("Cancel", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                Spacer(modifier = Modifier.width(8.dp))
+                OutlinedTextField(
+                    value = newTaskText,
+                    onValueChange = { newTaskText = it },
+                    placeholder = { Text("Add a focused task...") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(28.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                        focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                        unfocusedTextColor = MaterialTheme.colorScheme.onSurface
+                    ),
+                    modifier = Modifier.weight(1f).padding(horizontal = 16.dp)
+                )
                 Button(
                     onClick = {
-                        if (taskTitle.isNotBlank()) {
-                            onSave(taskTitle.trim())
+                        if (newTaskText.isNotBlank()) {
+                            viewModel.addTask(newTaskText.trim())
+                            newTaskText = ""
                         }
                     },
+                    enabled = newTaskText.isNotBlank(),
+                    shape = RoundedCornerShape(28.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.primary,
                         contentColor = MaterialTheme.colorScheme.onPrimary
-                    ),
-                    enabled = taskTitle.isNotBlank(),
-                    shape = RoundedCornerShape(12.dp)
+                    )
                 ) {
-                    Text("Save Task", fontWeight = FontWeight.Bold)
+                    Text("Add", style = Typography.labelLarge, modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp))
+                }
+            }
+
+            // Active Tasks Section
+            ActiveTasksSection(
+                activeTasks = activeTasks,
+                onToggle = { task, completed ->
+                    viewModel.toggleTaskCompletion(task)
+                },
+                onDelete = { task ->
+                    viewModel.deleteTask(task)
+                }
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Completed Tasks Section (Collapsible)
+            CompletedTasksSection(
+                completedTasks = completedTasks,
+                showCompleted = showCompleted,
+                onToggleShow = { showCompleted = !showCompleted },
+                onRestore = { task ->
+                    viewModel.toggleTaskCompletion(task)
+                }
+            )
+        }
+    }
+}
+
+@Composable
+fun ActiveTasksSection(
+    activeTasks: List<TaskEntity>,
+    onToggle: (TaskEntity, Boolean) -> Unit,
+    onDelete: (TaskEntity) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text("Active", style = Typography.titleMedium)
+            Text(
+                "${activeTasks.size} ${if (activeTasks.size == 1) "task" else "tasks"}",
+                style = Typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+
+        if (activeTasks.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 32.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        Icons.Default.CheckCircle,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                        modifier = Modifier.size(48.dp)
+                    )
+                    Text("No active tasks", style = Typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Add one above to get started", style = Typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
+                }
+            }
+        } else {
+            LazyColumn(
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                items(activeTasks, key = { it.id }) { task ->
+                    TaskItem(
+                        task = task,
+                        isCompleted = false,
+                        onToggle = { onToggle(task, true) },
+                        onDelete = { onDelete(task) }
+                    )
                 }
             }
         }
@@ -508,9 +200,134 @@ fun AddTaskBottomSheet(
 }
 
 @Composable
-@Preview(showSystemUi = true)
-fun TasksTrackerScreenPreview() {
+fun CompletedTasksSection(
+    completedTasks: List<TaskEntity>,
+    showCompleted: Boolean,
+    onToggleShow: () -> Unit,
+    onRestore: (TaskEntity) -> Unit
+) {
+    Card(
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            // Header
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Completed (${completedTasks.size})", style = Typography.labelLarge)
+                IconButton(onClick = onToggleShow) {
+                    Icon(
+                        Icons.Default.ExpandMore,
+                        contentDescription = if (showCompleted) "Collapse" else "Expand",
+                        modifier = Modifier
+                            .size(24.dp)
+                            .rotate(if (showCompleted) 180f else 0f)
+                    )
+                }
+            }
+
+            if (showCompleted && completedTasks.isNotEmpty()) {
+                LazyColumn(
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.padding(bottom = 16.dp)
+                ) {
+                    items(completedTasks, key = { it.id }) { task ->
+                        TaskItem(
+                            task = task,
+                            isCompleted = true,
+                            onToggle = { onRestore(task) },
+                            onDelete = {}
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun TaskItem(
+    task: TaskEntity,
+    isCompleted: Boolean,
+    onToggle: () -> Unit,
+    onDelete: () -> Unit
+) {
+    Card(
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (isCompleted) MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.7f) else MaterialTheme.colorScheme.surfaceContainerLow
+        )
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                // Toggle Button
+                Box(
+                    modifier = Modifier
+                        .size(24.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (isCompleted) MaterialTheme.colorScheme.secondary else Color.Transparent,
+                            shape = CircleShape
+                        )
+                        .border(
+                            width = if (isCompleted) 0.dp else 2.dp,
+                            color = if (isCompleted) Color.Transparent else MaterialTheme.colorScheme.primary,
+                            shape = CircleShape
+                        )
+                        .clickable(onClick = onToggle),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (isCompleted) {
+                        Icon(Icons.Default.Check, contentDescription = "Completed", tint = MaterialTheme.colorScheme.onSecondary, modifier = Modifier.size(16.dp))
+                    }
+                }
+
+                Spacer(modifier = Modifier.width(16.dp))
+
+                Column {
+                    Text(
+                        task.title,
+                        style = Typography.bodyLarge,
+                        color = if (isCompleted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        if (isCompleted) "Done at ${null?.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")) ?: ""}" else "Added",
+                        style = Typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+    }
+}
+
+// Previews
+@Preview(showSystemUi = true, name = "Tasks - Light")
+@Composable
+fun TasksLightPreview() {
+    AnchorTheme(darkTheme = false) {
+        TasksTrackerScreen(navController = null)
+    }
+}
+
+@Preview(showSystemUi = true, name = "Tasks - Dark")
+@Composable
+fun TasksDarkPreview() {
     AnchorTheme(darkTheme = true) {
-        TasksTrackerScreen()
+        TasksTrackerScreen(navController = null)
     }
 }

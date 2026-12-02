@@ -1,9 +1,18 @@
 package com.example.anchor.ui.screens
 
+
+
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.delay
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.rotate
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import android.content.Intent
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.EaseIn
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -26,6 +35,7 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.anchor.data.repository.BlockedAppsRepository
 import com.example.anchor.ui.theme.AnchorTheme
+import com.example.anchor.ui.theme.Typography
 import kotlinx.coroutines.delay
 
 enum class BreathingPhase {
@@ -99,70 +109,78 @@ fun BreathingScreen(
                             topStart = animatedCornerRadius,
                             topEnd = animatedCornerRadius
                         )
-                    ),
-                contentAlignment = Alignment.Center
+                    )
             ) {
                 Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                    modifier = Modifier.padding(16.dp)
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.SpaceBetween,
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    val promptText = when {
-                        phase == BreathingPhase.INHALE -> "Inhale..."
-                        phase == BreathingPhase.EXHALE -> "Exhale..."
-                        else -> if (appLabel != null) "Are you sure you want to open $appLabel?" else "Pause & Reflect"
+                    // Top: App name
+                    Box(modifier = Modifier.padding(top = 24.dp)) {
+                        Text(
+                            text = appLabel ?: "App",
+                            style = Typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
                     }
 
+                    // Center: Phase text
                     Text(
-                        text = promptText,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        fontSize = 22.sp,
+                        text = when (phase) {
+                            BreathingPhase.INHALE -> "Breathe in..."
+                            BreathingPhase.EXHALE -> "Breathe out..."
+                            BreathingPhase.FINISH -> "Ready"
+                        },
+                        style = Typography.headlineMedium,
                         fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 24.dp)
                     )
 
-                    if (phase == BreathingPhase.FINISH) {
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            OutlinedButton(
-                                onClick = {
-                                    val homeIntent = Intent(Intent.ACTION_MAIN).apply {
-                                        addCategory(Intent.CATEGORY_HOME)
-                                        flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                                    }
-                                    context.startActivity(homeIntent)
-                                }
+                    // Bottom: Actions
+                    when (phase) {
+                        BreathingPhase.FINISH -> {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 24.dp)
+                                    .padding(bottom = 32.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                Text(text = "Go to Home")
-                            }
-
-                            if (!targetPackageName.isNullOrEmpty()) {
                                 Button(
                                     onClick = {
-                                        BlockedAppsRepository.getInstance(context)
-                                            .grantTemporarySession(targetPackageName, 15)
-                                        val launchIntent = context.packageManager.getLaunchIntentForPackage(targetPackageName)
-                                        if (launchIntent != null) {
-                                            launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                            context.startActivity(launchIntent)
+                                        // Navigate to the blocked app
+                                        if (targetPackageName != null) {
+                                            val intent = context.packageManager.getLaunchIntentForPackage(targetPackageName)
+                                            intent?.let { context.startActivity(it) }
                                         }
+                                        navController?.popBackStack()
                                     },
+                                    shape = RoundedCornerShape(28.dp),
                                     colors = ButtonDefaults.buttonColors(
-                                        containerColor = MaterialTheme.colorScheme.primary
-                                    )
+                                        containerColor = MaterialTheme.colorScheme.primary,
+                                        contentColor = MaterialTheme.colorScheme.onPrimary
+                                    ),
+                                    modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Text(text = "Proceed to App")
+                                    Text("Continue to ${appLabel ?: "App"}", style = Typography.labelLarge, modifier = Modifier.padding(vertical = 16.dp))
                                 }
-                            } else if (navController != null) {
-                                Button(
-                                    onClick = { navController.popBackStack() }
+                                OutlinedButton(
+                                    onClick = {
+                                        // Stay focused - don't open app
+                                        navController?.popBackStack()
+                                    },
+                                    shape = RoundedCornerShape(28.dp),
+                                    modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Text(text = "Done")
+                                    Text("Stay Focused & Close", style = Typography.labelLarge, modifier = Modifier.padding(vertical = 16.dp))
                                 }
                             }
+                        }
+                        else -> {
+                            Spacer(modifier = Modifier.padding(bottom = 48.dp))
                         }
                     }
                 }
@@ -171,9 +189,17 @@ fun BreathingScreen(
     }
 }
 
-@Preview
+@Preview(showSystemUi = true, name = "Breathing - Light")
 @Composable
-fun BreathingScreenPreview() {
+fun BreathingScreenLightPreview() {
+    AnchorTheme(darkTheme = false) {
+        BreathingScreen()
+    }
+}
+
+@Preview(showSystemUi = true, name = "Breathing - Dark")
+@Composable
+fun BreathingScreenDarkPreview() {
     AnchorTheme(darkTheme = true) {
         BreathingScreen()
     }

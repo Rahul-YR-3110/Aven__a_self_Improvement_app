@@ -3,7 +3,7 @@ package com.example.anchor.data.repository
 import com.example.anchor.data.local.entity.HabitEntity
 import com.example.anchor.data.local.entity.HabitRecordEntity
 import com.example.anchor.data.local.entity.JournalEntity
-import com.example.anchor.data.local.entity.TaskEntitiy
+import com.example.anchor.data.local.entity.TaskEntity
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -27,7 +27,7 @@ interface AnchorRepository {
     suspend fun deleteRecordsOlderThan(currentWeekStartDate: String)
 
     // Task
-    fun getAllTasks(): Flow<List<TaskEntitiy>>
-    suspend fun insertTask(task: TaskEntitiy)
-    suspend fun deleteTask(task: TaskEntitiy)
+    fun getAllTasks(): Flow<List<TaskEntity>>
+    suspend fun insertTask(task: TaskEntity)
+    suspend fun deleteTask(task: TaskEntity)
 }

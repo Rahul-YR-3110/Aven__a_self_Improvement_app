@@ -6,7 +6,7 @@ import com.example.anchor.data.local.dao.TaskDao
 import com.example.anchor.data.local.entity.HabitEntity
 import com.example.anchor.data.local.entity.HabitRecordEntity
 import com.example.anchor.data.local.entity.JournalEntity
-import com.example.anchor.data.local.entity.TaskEntitiy
+import com.example.anchor.data.local.entity.TaskEntity
 import kotlinx.coroutines.flow.Flow
 
 class OfflineAnchorRepository(
@@ -42,7 +42,7 @@ class OfflineAnchorRepository(
     }
 
     // Task
-    override fun getAllTasks(): Flow<List<TaskEntitiy>> = taskDao.getAllTasks()
-    override suspend fun insertTask(task: TaskEntitiy) = taskDao.insertTask(task)
-    override suspend fun deleteTask(task: TaskEntitiy) = taskDao.deleteTask(task)
+    override fun getAllTasks(): Flow<List<TaskEntity>> = taskDao.getAllTasks()
+    override suspend fun insertTask(task: TaskEntity) = taskDao.insertTask(task)
+    override suspend fun deleteTask(task: TaskEntity) = taskDao.deleteTask(task)
 }

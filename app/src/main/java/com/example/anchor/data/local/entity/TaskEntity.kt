@@ -5,7 +5,7 @@ import androidx.room.PrimaryKey
 import java.util.UUID
 
 @Entity(tableName = "tasks")
-data class TaskEntitiy(
+data class TaskEntity(
     @PrimaryKey
     val id:String= UUID.randomUUID().toString(),
     val title:String,

@@ -20,7 +20,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.anchor.ui.screens.AppBlockerScreen
-import com.example.anchor.ui.screens.UsageAccessScreen
+import com.example.anchor.ui.screens.UsageAccessPromptScreen
 import com.example.anchor.ui.screens.BreathingScreen
 import com.example.anchor.ui.screens.HabitTrackerScreen
 import com.example.anchor.ui.screens.HomeScreen
@@ -75,23 +75,17 @@ class MainActivity : ComponentActivity() {
                     }
 
                     NavHost(navController = navController, startDestination = defaultStartDest) {
-                        composable("login") { LoginScreen(navController = navController) }
+                        composable("login") { LoginScreen(navController = navController, onLogin = { }) }
                         composable("home") { HomeScreen(navController, usageaccess) }
                         composable("journals") { JournalScreen(navController = navController) }
                         composable("HabitTracker") { HabitTrackerScreen(navController = navController) }
                         composable("AppBlockerScreen") { AppBlockerScreen(navController = navController) }
                         composable("WaterIntakeScreen") { WaterIntakeScreen() }
                         composable("TasksTrackerScreen") { TasksTrackerScreen(navController = navController) }
-                        composable(
-                            "ProfilePage"
-                        ) {
-                            ProfileScreen(
-                                isDark = isDark,
-                                themeChange = { isDark = it },
-                                navController = navController
-                            )
+                        composable("ProfilePage") {
+                            ProfileScreen(navController = navController)
                         }
-                        composable("UsageAccessScreen") { UsageAccessScreen(navController = navController) }
+                        composable("UsageAccessPromptScreen") { UsageAccessPromptScreen(navController = navController, onPermissionGranted = { }) }
                         composable(
                             route = "BreathingScreen?targetPackage={targetPackage}",
                             arguments = listOf(

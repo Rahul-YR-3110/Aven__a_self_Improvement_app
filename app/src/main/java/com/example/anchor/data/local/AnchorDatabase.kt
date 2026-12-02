@@ -12,14 +12,14 @@ import com.example.anchor.data.local.dao.TaskDao
 import com.example.anchor.data.local.entity.HabitEntity
 import com.example.anchor.data.local.entity.HabitRecordEntity
 import com.example.anchor.data.local.entity.JournalEntity
-import com.example.anchor.data.local.entity.TaskEntitiy
+import com.example.anchor.data.local.entity.TaskEntity
 
 @Database(
     entities = [
         JournalEntity::class,
         HabitEntity::class,
         HabitRecordEntity::class,
-        TaskEntitiy::class
+        TaskEntity::class
     ],
     version = 2,
     exportSchema = false
