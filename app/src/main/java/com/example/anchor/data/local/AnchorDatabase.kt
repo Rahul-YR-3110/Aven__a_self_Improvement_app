@@ -5,14 +5,14 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
-import com.example.anchor.data.local.converters.Converters
-import com.example.anchor.data.local.daos.HabitDao
-import com.example.anchor.data.local.daos.JournalDao
-import com.example.anchor.data.local.daos.TaskDao
-import com.example.anchor.data.local.entities.HabitEntity
-import com.example.anchor.data.local.entities.HabitRecordEntity
-import com.example.anchor.data.local.entities.JournalEntity
-import com.example.anchor.data.local.entities.TaskEntitiy
+import com.example.anchor.data.local.converter.Converters
+import com.example.anchor.data.local.dao.HabitDao
+import com.example.anchor.data.local.dao.JournalDao
+import com.example.anchor.data.local.dao.TaskDao
+import com.example.anchor.data.local.entity.HabitEntity
+import com.example.anchor.data.local.entity.HabitRecordEntity
+import com.example.anchor.data.local.entity.JournalEntity
+import com.example.anchor.data.local.entity.TaskEntitiy
 
 @Database(
     entities = [

@@ -19,18 +19,19 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.example.anchor.ui.pages.Onboarding.LoginScreen
-import com.example.anchor.ui.pages.Screens.AppBlockerScreen
-import com.example.anchor.ui.pages.Screens.BreathingScreen
-import com.example.anchor.ui.pages.Screens.HabitTrackerScreen
-import com.example.anchor.ui.pages.Screens.HomeScreen
-import com.example.anchor.ui.pages.Screens.JournalScreen
-import com.example.anchor.ui.pages.Screens.ProfileScreen
-import com.example.anchor.ui.pages.Screens.TasksTrackerScreen
-import com.example.anchor.ui.pages.Screens.UsageAccessScreen
-import com.example.anchor.ui.pages.water.WaterIntakeScreen
+import com.example.anchor.ui.screens.AppBlockerScreen
+import com.example.anchor.ui.screens.UsageAccessScreen
+import com.example.anchor.ui.screens.BreathingScreen
+import com.example.anchor.ui.screens.HabitTrackerScreen
+import com.example.anchor.ui.screens.HomeScreen
+import com.example.anchor.ui.screens.JournalScreen
+import com.example.anchor.ui.screens.LoginScreen
+import com.example.anchor.ui.screens.ProfileScreen
+import com.example.anchor.ui.screens.TasksTrackerScreen
+import com.example.anchor.ui.screens.WaterIntakeScreen
 import com.example.anchor.ui.theme.AnchorTheme
-import com.example.anchor.universalFunctions.NotificationHelper
+import com.example.anchor.util.NotificationHelper
+import com.example.anchor.util.UserPreferences
 
 class MainActivity : ComponentActivity() {
 

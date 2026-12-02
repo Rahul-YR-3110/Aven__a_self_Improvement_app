@@ -1,9 +1,9 @@
 package com.example.anchor.data.repository
 
-import com.example.anchor.data.local.entities.HabitEntity
-import com.example.anchor.data.local.entities.HabitRecordEntity
-import com.example.anchor.data.local.entities.JournalEntity
-import com.example.anchor.data.local.entities.TaskEntitiy
+import com.example.anchor.data.local.entity.HabitEntity
+import com.example.anchor.data.local.entity.HabitRecordEntity
+import com.example.anchor.data.local.entity.JournalEntity
+import com.example.anchor.data.local.entity.TaskEntitiy
 import kotlinx.coroutines.flow.Flow
 
 /**
